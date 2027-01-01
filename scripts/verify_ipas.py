@@ -46,10 +46,16 @@ def check_sidestore_upgrade(z, info, ss):
         raise ValueError("Invalid DeveloperServices.userAgent default")
 
 
+SIDESTORE_COMPONENT_SHA256 = "ee63b31245d6edefdabb0c2fed4f881ebb8a54908f3308efaa9ac1a2ed988f4c"
+# sha256 after patch_sidestore_20970.py (C02000000000 -> C02000010000).
+SIDESTORE_PATCHED_SHA256 = "03a0ee7036ceda8a226fc90fc06a3bceb7f1a8ebac0c0415e231dfcc743f7c58"
+
+
 def renewal_default(ss):
     """Read the pinned arm64 initializer, tracking only the two stored words."""
     import struct
-    start = 0x687C14 if hashlib.sha256(ss).hexdigest() == "ee63b31245d6edefdabb0c2fed4f881ebb8a54908f3308efaa9ac1a2ed988f4c" else 0x682AEC
+    digest = hashlib.sha256(ss).hexdigest()
+    start = 0x687C14 if digest in (SIDESTORE_COMPONENT_SHA256, SIDESTORE_PATCHED_SHA256) else 0x682AEC
     code = ss[start:start+136]
     if len(code) != 136:
         raise ValueError("Incomplete SideStore renewal initializer")
@@ -110,7 +116,10 @@ def verify_ipa(path: str, edition: str) -> None:
                      "X-Apple-App-Info", "X-Apple-I-SRL-NO", "com.apple.dt.Xcode",
                      "已保护登录配置", "已有账号、登录数据或登录正在进行时，保留原配置。"):
             assert text.encode("utf-8") in ss, f"Missing login integration: {text}"
-        assert hashlib.sha256(ss).hexdigest() == "ee63b31245d6edefdabb0c2fed4f881ebb8a54908f3308efaa9ac1a2ed988f4c"
+        assert hashlib.sha256(ss).hexdigest() == SIDESTORE_PATCHED_SHA256, "Unexpected patched SideStore binary"
+        # 2027-01-01 GSA -20970 fix: no all-zero provisioning serial fallback.
+        assert b"C02000010000" in ss, "Missing non-zero provisioning serial fallback C02000010000"
+        assert b"C02000000000" not in ss, "Legacy zero provisioning serial C02000000000 still present"
         for text in ("CoreDeviceProxy and RSD handshake ready",
                      "reusing healthy direct RSD connection",
                      "direct RSD connection is no longer healthy; replacing it",

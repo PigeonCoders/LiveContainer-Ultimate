@@ -2,5 +2,4 @@
 - 修复旧版自定义排序在拖动后可能被覆盖的问题，保留 Tweaks 和 Add-ons 独立加载、多任务横屏及悬浮切换。
 - 内置 StikDebug 升级至 3.4.0，更新离线 DDI。重新进入 SideStore 时尝试恢复缺失的远程配对协议设置。
 - 增加账号保护，已有登录数据时停用一键配置，登录失败时避免主动退出已有账号。
-
-**登录提醒**  本版未合并 PR #35，未确认解决 SideStore 新登录报错 -20970。已登录用户请勿退出账号。登录和续签尚未经过真机验证。
+- **SideStore -20970 登录修复**：2027-01-01 起 Apple GSA 拒绝全零 provisioning serial `C02000000000`，内置 SideStore 的默认 serial fallback 已改为 `C02000010000`（与 isideload 1.0.4 / iLoader 2.4.9 一致）。沿用已存在的 `Xcode` 客户端身份头，不改动 DeveloperServices UA；若此前保存过旧版 `sidesign-config.json` / Anisette 配置，建议在 SideStore 中重置为默认配置后再登录。登录尚未经过真机验证。

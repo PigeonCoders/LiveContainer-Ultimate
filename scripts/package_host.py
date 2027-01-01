@@ -7,6 +7,7 @@ import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED
 import shutil
 from companions import install_ddi, install_stikdebug
+from patch_sidestore_20970 import apply_patch, verify_patched_binary
 
 DIST = Path("dist")
 BASE = DIST / "3.8.18.3-ThemeMod.ipa"
@@ -60,6 +61,11 @@ def package():
             component = session.read(PREFIX + binary)
             if hashlib.sha256(component).hexdigest() != "ee63b31245d6edefdabb0c2fed4f881ebb8a54908f3308efaa9ac1a2ed988f4c":
                 raise ValueError("Unexpected SideStore component")
+            # Apple rejects the all-zero provisioning serial C02000000000 since
+            # 2027-01-01 (GSA -20970).  Patch the fallback constant and inline
+            # getter in the pinned companion before embedding it.
+            component = apply_patch(component)
+            verify_patched_binary(component)
             (target / binary).write_bytes(component)
         install_ddi(target, source, PREFIX)
         install_stikdebug(target, Path(folder))
